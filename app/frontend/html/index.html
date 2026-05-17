@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoboShop Test</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; }
+    header { background: #1a202c; color: #fff; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.5rem; color: #63b3ed; }
+    .subtitle { font-size: 0.85rem; color: #a0aec0; }
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+    #status { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; border-left: 4px solid #48bb78; font-size: 0.9rem; }
+    #status.error { border-color: #fc8181; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; }
+    .card { background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .card h3 { font-size: 1rem; margin-bottom: .4rem; color: #2d3748; }
+    .card .price { font-size: 1.3rem; font-weight: 700; color: #3182ce; }
+    .card .cat { font-size: 0.75rem; color: #718096; text-transform: uppercase; letter-spacing: .05em; margin-top: .5rem; }
+    .badge { display: inline-block; padding: .2rem .5rem; border-radius: 4px; font-size: .7rem; font-weight: 600; }
+    .badge.in { background: #c6f6d5; color: #276749; }
+    .badge.out { background: #fed7d7; color: #9b2c2c; }
+    #loading { text-align: center; padding: 3rem; color: #718096; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🤖 RoboShop Test</h1>
+      <div class="subtitle">Kubernetes · AKS · CI/CD Learning Project</div>
+    </div>
+  </header>
+  <main>
+    <div id="status">⏳ Connecting to catalogue service...</div>
+    <div id="loading">Loading products...</div>
+    <div class="grid" id="products"></div>
+  </main>
+
+  <script>
+    async function loadProducts() {
+      const status = document.getElementById('status');
+      const loading = document.getElementById('loading');
+      const grid = document.getElementById('products');
+      try {
+        const res = await fetch('/api/catalogue/products');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        status.textContent = `✅ Connected to catalogue — ${data.total} products loaded`;
+        loading.style.display = 'none';
+        (data.products || []).forEach(p => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <h3>${p.name}</h3>
+            <div class="price">$${p.price.toFixed(2)}</div>
+            <p style="font-size:.85rem;color:#4a5568;margin:.5rem 0">${p.description}</p>
+            <div class="cat">${p.category}</div>
+            <span class="badge ${p.inStock ? 'in' : 'out'}">${p.inStock ? 'In Stock' : 'Out of Stock'}</span>
+          `;
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        status.className = 'error';
+        status.textContent = `❌ Catalogue not reachable: ${e.message}`;
+        loading.style.display = 'none';
+      }
+    }
+    loadProducts();
+  </script>
+</body>
+</html>

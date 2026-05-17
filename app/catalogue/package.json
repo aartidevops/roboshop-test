@@ -1,0 +1,13 @@
+{
+  "name": "catalogue",
+  "version": "1.0.0",
+  "description": "RoboShop Catalogue service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mongoose": "^8.4.1"
+  }
+}

@@ -1,0 +1,64 @@
+name: Infra - Deploy AKS + Data Stack
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'apply or destroy'
+        required: true
+        default: 'apply'
+        type: choice
+        options: [apply, destroy]
+      target:
+        description: 'aks, data, or all'
+        required: true
+        default: 'all'
+        type: choice
+        options: [aks, data, all]
+
+env:
+  TF_VERSION: "1.8.5"
+  ARM_USE_OIDC: true
+
+jobs:
+  terraform:
+    name: Terraform ${{ inputs.action }} (${{ inputs.target }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Terraform AKS
+        if: ${{ inputs.target == 'aks' || inputs.target == 'all' }}
+        working-directory: infra/aks
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          terraform init
+          terraform ${{ inputs.action }} -var-file=terraform.tfvars -auto-approve
+
+      - name: Terraform Data Stack
+        if: ${{ inputs.target == 'data' || inputs.target == 'all' }}
+        working-directory: infra/data
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          terraform init
+          terraform ${{ inputs.action }} -var-file=terraform.tfvars -auto-approve

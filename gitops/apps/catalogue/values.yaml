@@ -1,0 +1,26 @@
+image:
+  # CI/CD will update this tag on every push
+  repository: roboshoptestacr01.azurecr.io/catalogue
+  tag: "latest"
+  pullPolicy: Always
+
+replicaCount: 1
+
+env:
+  MONGO_URL: ""   # injected from mongodb-secret
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+service:
+  port: 8080
+  type: ClusterIP
+
+# Used by ingress — route /api/catalogue → this service
+ingress:
+  path: /api/catalogue

@@ -1,0 +1,25 @@
+image:
+  repository: mongo
+  tag: "6.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+auth:
+  rootPassword: "Mongo@1234"         # override via sealed secret in prod
+  dbName: "catalogue"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+storage:
+  size: 2Gi
+  storageClass: "managed-csi"        # AKS default
+
+service:
+  port: 27017

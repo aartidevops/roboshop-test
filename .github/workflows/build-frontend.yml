@@ -1,0 +1,57 @@
+name: CI/CD - Frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/frontend/**'
+      - '.github/workflows/build-frontend.yml'
+  workflow_dispatch:
+
+env:
+  ACR_NAME: roboshoptestacr01
+  IMAGE_NAME: frontend
+  HELM_CHART: gitops/apps/frontend
+  NAMESPACE: roboshop-test
+  AKS_CLUSTER: roboshop-test-aks
+  AKS_RG: rg-roboshop-test
+
+jobs:
+  build-and-deploy:
+    name: Build → Push → Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build & Push Docker image
+        run: |
+          az acr build \
+            --registry $ACR_NAME \
+            --image $IMAGE_NAME:${{ github.sha }} \
+            --image $IMAGE_NAME:latest \
+            ./app/frontend
+
+      - name: Get AKS kubeconfig
+        run: |
+          az aks get-credentials \
+            --name $AKS_CLUSTER \
+            --resource-group $AKS_RG \
+            --overwrite-existing
+
+      - name: Helm upgrade
+        run: |
+          helm upgrade --install frontend $HELM_CHART \
+            --namespace $NAMESPACE \
+            --create-namespace \
+            --set image.tag=${{ github.sha }} \
+            --wait \
+            --timeout 5m

@@ -1,0 +1,9 @@
+env                 = "test"
+project             = "roboshop"
+location            = "UK West"
+resource_group_name = "rg-roboshop-test"
+acr_name            = "roboshoptestacr01"   # change if name taken: roboshoptestacr02
+aks_cluster_name    = "roboshop-test-aks"
+kubernetes_version  = "1.31.1"
+node_size           = "Standard_B2s"
+node_count          = 2
